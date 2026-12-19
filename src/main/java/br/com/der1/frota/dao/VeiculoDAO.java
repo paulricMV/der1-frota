@@ -119,13 +119,17 @@ public class VeiculoDAO {
      
     
      
-    public boolean inserir(Veiculo v) {
+    public boolean inserir(Veiculo v) throws SQLException, PlacaDuplicadaException {
         String sql = "INSERT INTO veiculo (placa, marca, modelo, km_atual, status, data_criacao) "
                    + "VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
 
         try {
             Class.forName("org.postgresql.Driver");
-            try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+        } catch (ClassNotFoundException e) {
+            throw new SQLException("Driver PostgreSQL não encontrado", e);
+        }
+            
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
                  PreparedStatement ps = conn.prepareStatement(sql)) {
 
                 ps.setString(1, v.getPlaca());
@@ -136,10 +140,33 @@ public class VeiculoDAO {
 
                 int linhasAfetadas = ps.executeUpdate();
                 return linhasAfetadas > 0;
+            
+        } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) {
+                throw new PlacaDuplicadaException("Já existe um veículo cadastrado com a placa " + v.getPlaca());
             }
-        } catch (ClassNotFoundException | SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw e;
+        }
+    }  
+    
+    
+    public boolean excluir(int id) throws SQLException {
+        String sql = "DELETE FROM veiculo WHERE id = ?";
+
+        try {
+            Class.forName("org.postgresql.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new SQLException("Driver PostgreSQL não encontrado", e);
+        }
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            // Preenche o 1º "?" do SQL com o parâmetro "id" recebido no método
+            ps.setInt(1, id);
+
+            int linhasAfetadas = ps.executeUpdate();
+            return linhasAfetadas > 0;
         }
     }
     

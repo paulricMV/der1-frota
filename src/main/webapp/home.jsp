@@ -62,6 +62,6 @@
     <hr>
     <p><a class="btn-sair" href="<%= request.getContextPath() %>/logout">Sair</a></p>
     
-    
+   </div> 
 </body>
 </html>

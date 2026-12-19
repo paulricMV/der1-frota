@@ -1,8 +1,8 @@
 package br.com.der1.frota.controller;
 
-
 import java.io.IOException;
 
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -18,6 +18,13 @@ public class AtualizarVeiculoServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        RequestDispatcher dispatcher = request.getRequestDispatcher("/WEB-INF/jsp/atualizar-veiculo.jsp");
+        dispatcher.forward(request, response);
+    }
+
+    @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
@@ -27,6 +34,11 @@ public class AtualizarVeiculoServlet extends HttpServlet {
             int id = Integer.parseInt(request.getParameter("id"));
             String status = request.getParameter("status");
             int novoKm = Integer.parseInt(request.getParameter("kmAtual"));
+
+            if (novoKm < 0) {
+                response.sendRedirect(request.getContextPath() + "/veiculos-disponiveis?erro=km_negativo");
+                return;
+            }
 
             VeiculoDAO dao = new VeiculoDAO();
             Veiculo atual = dao.buscarPorId(id);

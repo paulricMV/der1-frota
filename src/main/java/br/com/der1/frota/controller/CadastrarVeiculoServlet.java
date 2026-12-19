@@ -1,18 +1,28 @@
 package br.com.der1.frota.controller;
 
-
 import java.io.IOException;
+import java.sql.SQLException;
 import br.com.der1.frota.dao.VeiculoDAO;
 import br.com.der1.frota.model.Veiculo;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import br.com.der1.frota.dao.PlacaDuplicadaException;
+
 
 @WebServlet("/cadastrar-veiculo")
 public class CadastrarVeiculoServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        RequestDispatcher dispatcher = request.getRequestDispatcher("/WEB-INF/jsp/cadastrar-veiculo.jsp");
+        dispatcher.forward(request, response);
+    }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -56,6 +66,8 @@ public class CadastrarVeiculoServlet extends HttpServlet {
         novoVeiculo.setStatus(status.trim());
 
         VeiculoDAO dao = new VeiculoDAO();
+        
+    try {
         boolean inserido = dao.inserir(novoVeiculo);
 
         if (inserido) {
@@ -63,5 +75,13 @@ public class CadastrarVeiculoServlet extends HttpServlet {
         } else {
             response.sendRedirect(request.getContextPath() + "/veiculos-disponiveis?erro=falha_cadastro");
         }
+    } catch (PlacaDuplicadaException e) {
+        response.sendRedirect(request.getContextPath() + "/veiculos-disponiveis?erro=placa_duplicada");
+    } catch (SQLException e) {
+        e.printStackTrace();
+        response.sendRedirect(request.getContextPath() + "/veiculos-disponiveis?erro=falha_cadastro");
     }
+      
+ }
+    
 }
