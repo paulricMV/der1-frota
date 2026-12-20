@@ -31,6 +31,9 @@ public class MovimentacaoServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
+        
+        boolean isAdmin = usuarioLogado.getPerfil() != null
+                && "ADMIN".equalsIgnoreCase(usuarioLogado.getPerfil().trim());
 
         String acao = request.getParameter("acao");
         MovimentacaoDAO dao = new MovimentacaoDAO();
@@ -43,7 +46,9 @@ public class MovimentacaoServlet extends HttpServlet {
                 status = status.trim().toUpperCase();
             }
 
-            List<Movimentacao> lista = dao.listarMovimentacao(status);
+            List<Movimentacao> lista = isAdmin
+                    ? dao.listarMovimentacao(status)
+                    : dao.listarMovimentacaoPorColaborador(status, usuarioLogado.getId());
 
             if ("1".equals(request.getParameter("sucessoRetorno"))) {
                 request.setAttribute("sucessoMovimentacao", "Retorno registrado com sucesso.");
@@ -59,7 +64,7 @@ public class MovimentacaoServlet extends HttpServlet {
             String idParam = request.getParameter("id");
             if (idParam == null || idParam.isBlank()) {
                 request.setAttribute("erroMovimentacao", "Informe o ID da movimentação para registrar o retorno.");
-                carregarListagem(request, dao, "ABERTA");
+                carregarListagem(request, dao, "ABERTA", usuarioLogado, isAdmin);
                 request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
                 return;
             }
@@ -70,14 +75,24 @@ public class MovimentacaoServlet extends HttpServlet {
 
                 if (mov == null) {
                     request.setAttribute("erroMovimentacao", "Movimentação #" + id + " não encontrada.");
-                    carregarListagem(request, dao, "ABERTA");
+                    carregarListagem(request, dao, "ABERTA", usuarioLogado, isAdmin);
                     request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
                     return;
                 }
+                
+                if (!isAdmin && mov.getColaboradorId() != usuarioLogado.getId()) {
+                    request.setAttribute("erroMovimentacao",
+                            "Você não tem permissão para registrar o retorno da movimentação #" + id + ".");
+                    carregarListagem(request, dao, "ABERTA", usuarioLogado, isAdmin);
+                    request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
+                    return;
+                }
+                
+                
 
                 if (!"ABERTA".equals(mov.getStatus())) {
                     request.setAttribute("erroMovimentacao", "A movimentação #" + id + " já foi finalizada.");
-                    carregarListagem(request, dao, "TODAS");
+                    carregarListagem(request, dao, "TODAS",  usuarioLogado, isAdmin);
                     request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
                     return;
                 }
@@ -88,7 +103,7 @@ public class MovimentacaoServlet extends HttpServlet {
 
             } catch (NumberFormatException e) {
                 request.setAttribute("erroMovimentacao", "ID de movimentação inválido.");
-                carregarListagem(request, dao, "ABERTA");
+                carregarListagem(request, dao, "ABERTA", usuarioLogado, isAdmin);
                 request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
                 return;
             }
@@ -110,19 +125,31 @@ public class MovimentacaoServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
+        
+        boolean isAdmin = usuarioLogado.getPerfil() != null
+                && "ADMIN".equalsIgnoreCase(usuarioLogado.getPerfil().trim());
+
 
         String acao = request.getParameter("acao");
         MovimentacaoDAO dao = new MovimentacaoDAO();
 
         if ("retorno".equals(acao)) {
-            processarRetorno(request, response, dao);
+            processarRetorno(request, response, dao, usuarioLogado, isAdmin);
             return;
         }
 
         try {
+          
             int veiculoId = Integer.parseInt(request.getParameter("veiculoId"));
-            int colaboradorId = Integer.parseInt(request.getParameter("colaboradorId"));
             int kmSaida = Integer.parseInt(request.getParameter("kmSaida"));
+
+            int colaboradorId;
+            if (isAdmin) {
+                colaboradorId = Integer.parseInt(request.getParameter("colaboradorId"));
+            } else {
+                colaboradorId = usuarioLogado.getId();
+            }
+            
             String finalidade = request.getParameter("finalidade");
             String observacao = request.getParameter("observacao");
 
@@ -131,6 +158,10 @@ public class MovimentacaoServlet extends HttpServlet {
                 request.getRequestDispatcher("/WEB-INF/jsp/saida-veiculo.jsp").forward(request, response);
                 return;
             }
+
+
+
+            
 
             Movimentacao mov = new Movimentacao();
             mov.setVeiculoId(veiculoId);
@@ -153,7 +184,8 @@ public class MovimentacaoServlet extends HttpServlet {
         }
     }
 
-    private void processarRetorno(HttpServletRequest request, HttpServletResponse response, MovimentacaoDAO dao)
+    private void processarRetorno(HttpServletRequest request, HttpServletResponse response,
+            MovimentacaoDAO dao, Colaborador usuarioLogado, boolean isAdmin)
             throws ServletException, IOException {
 
         String idParam = request.getParameter("id");
@@ -164,6 +196,22 @@ public class MovimentacaoServlet extends HttpServlet {
         try {
             id = Integer.parseInt(idParam.trim());
             int kmRetorno = Integer.parseInt(kmParam.trim());
+
+            Movimentacao mov = dao.buscarPorId(id);
+            if (mov == null) {
+                request.setAttribute("erroMovimentacao", "Movimentação #" + id + " não encontrada.");
+                carregarListagem(request, dao, "ABERTA", usuarioLogado, isAdmin);
+                request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
+                return;
+            }
+
+            if (!isAdmin && mov.getColaboradorId() != usuarioLogado.getId()) {
+                request.setAttribute("erroMovimentacao",
+                        "Você não tem permissão para finalizar a movimentação #" + id + ".");
+                carregarListagem(request, dao, "ABERTA", usuarioLogado, isAdmin);
+                request.getRequestDispatcher("/WEB-INF/jsp/movimentacoes.jsp").forward(request, response);
+                return;
+            }
 
             dao.registrarRetorno(id, kmRetorno, observacao);
 
@@ -185,15 +233,23 @@ public class MovimentacaoServlet extends HttpServlet {
         }
     }
 
-    private void carregarListagem(HttpServletRequest request, MovimentacaoDAO dao, String statusPadrao) {
+
+    private void carregarListagem(HttpServletRequest request, MovimentacaoDAO dao,
+            String statusPadrao, Colaborador usuarioLogado, boolean isAdmin) {
         String status = request.getParameter("status");
         if (status == null || status.isBlank()) {
             status = statusPadrao;
         } else {
             status = status.trim().toUpperCase();
         }
-        request.setAttribute("movimentacoes", dao.listarMovimentacao(status));
+
+        List<Movimentacao> lista = isAdmin
+                ? dao.listarMovimentacao(status)
+                : dao.listarMovimentacaoPorColaborador(status, usuarioLogado.getId());
+
+        request.setAttribute("movimentacoes", lista);
         request.setAttribute("statusFiltro", status);
     }
+
 }
 

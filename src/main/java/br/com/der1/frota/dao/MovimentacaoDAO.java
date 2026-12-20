@@ -124,6 +124,65 @@ public class MovimentacaoDAO {
 
         return lista;
     }
+    
+    
+    public List<Movimentacao> listarMovimentacaoPorColaborador(String status, int colaboradorId) {
+        List<Movimentacao> lista = new ArrayList<>();
+
+        String statusNormalizado = (status == null) ? "TODAS" : status.trim().toUpperCase();
+        boolean filtrarStatus = "ABERTA".equals(statusNormalizado) || "FINALIZADA".equals(statusNormalizado);
+
+        String sql = "SELECT id, colaborador_id, veiculo_id, autorizado_por_id, finalidade, status, "
+                   + "data_saida, data_retorno, km_saida, km_retorno, observacao "
+                   + "FROM movimentacao "
+                   + "WHERE colaborador_id = ? "
+                   + (filtrarStatus ? "AND status = ? " : "")
+                   + "ORDER BY data_saida DESC, id DESC";
+
+        try {
+            Class.forName("org.postgresql.Driver");
+            try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+
+                ps.setInt(1, colaboradorId);
+                if (filtrarStatus) {
+                    ps.setString(2, statusNormalizado);
+                }
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Movimentacao m = new Movimentacao();
+                        m.setId(rs.getInt("id"));
+                        m.setColaboradorId(rs.getInt("colaborador_id"));
+                        m.setVeiculoId(rs.getInt("veiculo_id"));
+                        m.setAutorizadoPorId(rs.getInt("autorizado_por_id"));
+                        m.setFinalidade(rs.getString("finalidade"));
+                        m.setStatus(rs.getString("status"));
+                        m.setKmSaida(rs.getInt("km_saida"));
+                        m.setKmRetorno(rs.getObject("km_retorno", Integer.class));
+                        m.setObservacao(rs.getString("observacao"));
+
+                        Timestamp tsSaida = rs.getTimestamp("data_saida");
+                        if (tsSaida != null) {
+                            m.setDataSaida(tsSaida.toLocalDateTime());
+                        }
+
+                        Timestamp tsRetorno = rs.getTimestamp("data_retorno");
+                        if (tsRetorno != null) {
+                            m.setDataRetorno(tsRetorno.toLocalDateTime());
+                        }
+
+                        lista.add(m);
+                    }
+                }
+            }
+        } catch (ClassNotFoundException | SQLException e) {
+            e.printStackTrace();
+        }
+
+        return lista;
+    }
+
 
     
     public Movimentacao buscarPorId(int id) {
