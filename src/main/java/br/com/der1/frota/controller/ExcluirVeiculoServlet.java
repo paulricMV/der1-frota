@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Servlet implementation class ExcluirVeiculoServlet
  */
-@WebServlet("/ExcluirVeiculoServlet")
+@WebServlet("/excluir-veiculo")
 public class ExcluirVeiculoServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 

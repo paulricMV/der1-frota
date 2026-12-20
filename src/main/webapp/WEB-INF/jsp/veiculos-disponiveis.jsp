@@ -218,7 +218,7 @@ tr:hover {
 						<td><%=v.getKmAtual()%></td>
 						<td><%=v.getStatus() != null ? v.getStatus() : ""%></td>
 						<td>
-							<form action="<%=request.getContextPath()%>/ExcluirVeiculoServlet" method="post" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir o veículo ID <%=v.getId()%> (Placa: <%=v.getPlaca() != null ? v.getPlaca() : ""%>)?');">
+							<form action="<%=request.getContextPath()%>/excluir-veiculo" method="post" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir o veículo ID <%=v.getId()%> (Placa: <%=v.getPlaca() != null ? v.getPlaca() : ""%>)?');">
 								<input type="hidden" name="id" value="<%=v.getId()%>">
 								<button type="submit" class="btn-excluir">Excluir</button>
 							</form>
