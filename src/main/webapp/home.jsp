@@ -3,6 +3,7 @@
     
  <%@ page import="br.com.der1.frota.model.Colaborador"%>
  <%  
+ 
      //1. Proteção de sessão (impede acesso direto sem login)
      Colaborador usuario = (Colaborador) session.getAttribute("usuarioLogado");
      if (usuario == null) {

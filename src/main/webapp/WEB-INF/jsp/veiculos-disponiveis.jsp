@@ -2,6 +2,13 @@
 	pageEncoding="UTF-8"%>
 <%@ page import="java.util.List"%>
 <%@ page import="br.com.der1.frota.model.Veiculo"%>
+<%@ page import="br.com.der1.frota.model.Colaborador"%>
+<%
+	Colaborador usuarioLogado = (Colaborador) session.getAttribute("usuarioLogado");
+	boolean isAdmin = usuarioLogado != null
+			&& usuarioLogado.getPerfil() != null
+			&& "ADMIN".equalsIgnoreCase(usuarioLogado.getPerfil().trim());
+%>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -109,32 +116,10 @@ tr:hover {
 
 		<h1>Veículos Disponíveis</h1>
 
-		<div class="acoes-topo" style="margin-bottom: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
-		
 		<%
-          String erro = request.getParameter("erro");
-          if ("placa_duplicada".equals(erro)) {
-         %>
-         <div class="alerta alerta-erro">
-          Erro: já existe um veículo cadastrado com essa placa.
-         </div>
-         <%
-                } else if ("falha_cadastro".equals(erro)) {
-          %>
-         <div class="alerta alerta-erro">
-         Erro: não foi possível concluir o cadastro do veículo.
-         </div>
-        <%
-         }
-         %>
-		<a href="<%=request.getContextPath()%>/cadastrar-veiculo" class="btn-link">+ Cadastrar Novo Veículo</a>
-			<a href="<%=request.getContextPath()%>/atualizar-veiculo" class="btn-link btn-link-secundario">Atualizar Status / KM</a>
-		</div>
-         <%
+		String erro = request.getParameter("erro");
 		String sucesso = request.getParameter("sucesso");
-		%>
 
-		<%
 		if ("1".equals(sucesso)) {
 		%>
 		<div class="alerta alerta-sucesso">Veículo atualizado com sucesso!</div>
@@ -142,6 +127,18 @@ tr:hover {
 		} else if ("cadastrado".equals(sucesso)) {
 		%>
 		<div class="alerta alerta-sucesso">Novo veículo cadastrado com sucesso!</div>
+		<%
+		} else if ("excluido".equals(sucesso)) {
+		%>
+		<div class="alerta alerta-sucesso">Veículo excluído com sucesso!</div>
+		<%
+		} else if ("placa_duplicada".equals(erro)) {
+		%>
+		<div class="alerta alerta-erro">Erro: já existe um veículo cadastrado com essa placa.</div>
+		<%
+		} else if ("falha_cadastro".equals(erro)) {
+		%>
+		<div class="alerta alerta-erro">Erro: não foi possível concluir o cadastro do veículo.</div>
 		<%
 		} else if ("km_menor".equals(erro)) {
 		%>
@@ -167,14 +164,6 @@ tr:hover {
 		%>
 		<div class="alerta alerta-erro">Erro: a quilometragem inicial não pode ser negativa.</div>
 		<%
-		} else if ("falha_cadastro".equals(erro)) {
-		%>
-		<div class="alerta alerta-erro">Erro ao cadastrar o veículo no banco de dados.</div>
-		<%
-		} else if ("excluido".equals(sucesso)) {
-		%>
-		<div class="alerta alerta-sucesso">Veículo excluído com sucesso!</div>
-		<%
 		} else if ("id_invalido".equals(erro)) {
 		%>
 		<div class="alerta alerta-erro">Erro: identificador de veículo inválido para exclusão.</div>
@@ -185,6 +174,13 @@ tr:hover {
 		<%
 		}
 		%>
+
+		<% if (isAdmin) { %>
+		<div class="acoes-topo" style="margin-bottom: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+			<a href="<%=request.getContextPath()%>/cadastrar-veiculo" class="btn-link">+ Cadastrar Novo Veículo</a>
+			<a href="<%=request.getContextPath()%>/atualizar-veiculo" class="btn-link btn-link-secundario">Atualizar Status / KM</a>
+		</div>
+		<% } %>
 
 		<%
 		@SuppressWarnings("unchecked")
@@ -205,7 +201,9 @@ tr:hover {
 						<th>Modelo</th>
 						<th>KM Atual</th>
 						<th>Status</th>
+						<% if (isAdmin) { %>
 						<th>Ações</th>
+						<% } %>
 					</tr>
 				</thead>
 				<tbody>
@@ -217,12 +215,14 @@ tr:hover {
 						<td><%=v.getModelo() != null ? v.getModelo() : ""%></td>
 						<td><%=v.getKmAtual()%></td>
 						<td><%=v.getStatus() != null ? v.getStatus() : ""%></td>
+						<% if (isAdmin) { %>
 						<td>
 							<form action="<%=request.getContextPath()%>/excluir-veiculo" method="post" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir o veículo ID <%=v.getId()%> (Placa: <%=v.getPlaca() != null ? v.getPlaca() : ""%>)?');">
 								<input type="hidden" name="id" value="<%=v.getId()%>">
 								<button type="submit" class="btn-excluir">Excluir</button>
 							</form>
 						</td>
+						<% } %>
 					</tr>
 					<% } %>
 				</tbody>
