@@ -33,32 +33,33 @@
     </div>
     
     <hr>
-    
-    <!-- Conteúdo específico por perfil -->
+         <!-- Conteúdo específico por perfil -->
     <% if (isAdmin) { %> 
     
          <h3>Painel Administrativo</h3>
          <p>Você tem acesso completo à gestão do sistema:</p>
          <ul class="menu-acoes">
-            <li><a href="#">Gerenciar Colaboradores</a></li>
-            <li><a href="#">Gerenciar Setores</a></li>
-            <li><a href="#">Gerenciar Veículos (18 cadastrados)</a></li>
-            <li><a href="#">Relatório Geral de Movimentações</a></li>
+            <li><a href="<%= request.getContextPath() %>/veiculos-disponiveis">Consultar Veículos Disponíveis</a></li>
+            <li><a href="<%= request.getContextPath() %>/cadastrar-veiculo">Cadastrar Novo Veículo</a></li>
+            <li><a href="<%= request.getContextPath() %>/atualizar-veiculo">Atualizar Status e Quilometragem</a></li>
+            <li>Gerenciar Colaboradores (em breve)</li>
+            <li>Gerenciar Setores (em breve)</li>
+            <li>Relatório Geral de Movimentações (em breve)</li>
          </ul>
-    
-    
     
       <% } else { %>
     	  
-    	       <h3>Painel do Colaborador</h3>
-    	       <p>Selecione uma ação operacional:</p>
-    	     <ul class="menu-acoes">
-    	       <li><a href="#">Consultar Veículos Disponíveis</a></li>
-    	       <li><a href="#">Registrar Saída / Retorno de Veículos</a></li>
-    	       <li><a href="#">Minhas Movimentações</a></li>
-    	     </ul>  
+    	 <h3>Painel do Colaborador</h3>
+    	 <p>Selecione uma ação operacional:</p>
+    	 <ul class="menu-acoes">
+    	    <li><a href="<%= request.getContextPath() %>/veiculos-disponiveis">Consultar Veículos Disponíveis</a></li>
+    	    <li>Registrar Saída / Retorno de Veículos (em breve)</li>
+    	    <li>Minhas Movimentações (em breve)</li>
+    	 </ul>  
     	  
      <% } %>
+     
+   
     
     <hr>
     <p><a class="btn-sair" href="<%= request.getContextPath() %>/logout">Sair</a></p>
